@@ -1,0 +1,20 @@
+fastapi>=0.115.0,<1
+uvicorn[standard]>=0.32.0,<1
+python-multipart>=0.0.9
+numpy>=1.26.0
+pillow>=10.0.0
+opencv-python-headless>=4.9.0
+torch>=2.2.0
+torchvision>=0.17.0
+timm>=1.0.0,<2
+grad-cam>=1.4.0,<2
+supabase>=2.6.0
+python-dotenv>=1.0.0
+PyJWT[crypto]>=2.8.0
+# supabase-py passes proxy= into httpx.Client; that kwarg exists from httpx 0.28+ (0.27 raises TypeError).
+httpx>=0.28.0,<1
+
+# Django (data layer only — no Torch in Django imports)
+django>=5.1,<6
+psycopg2-binary>=2.9.9
+dj-database-url>=2.2.0

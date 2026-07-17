@@ -1,0 +1,92 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-cataract-teal: #1a6b7c;
+  --color-cataract-deep: #082f37;
+  --color-cataract-panel: #0f1f24;
+  --color-cataract-elevated: #152a31;
+  --color-cataract-cyan: #5eead4;
+  --color-cataract-cyan-dim: #2dd4bf;
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply m-0 min-h-svh bg-[#0a1215] font-sans text-slate-200;
+  }
+
+  #root {
+    @apply min-h-svh w-full max-w-none;
+  }
+}
+
+/* Parallax star layers — 3 depths, ~60s / 100s / 150s drift (design spec) */
+@keyframes star-drift-slow {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2000px);
+  }
+}
+
+@keyframes star-drift-mid {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2000px);
+  }
+}
+
+@keyframes star-drift-fast {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2000px);
+  }
+}
+
+.star-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  background: transparent;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.star-layer--sm {
+  animation: star-drift-slow 150s linear infinite;
+}
+
+.star-layer--md {
+  animation: star-drift-mid 100s linear infinite;
+}
+
+.star-layer--lg {
+  animation: star-drift-fast 60s linear infinite;
+}
+
+.glass-panel {
+  @apply rounded-2xl border border-white/10 bg-white/[0.06] shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl;
+}
+
+.btn-press {
+  @apply transition-transform active:translate-y-px;
+}

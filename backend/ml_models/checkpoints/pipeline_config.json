@@ -1,0 +1,12 @@
+{
+    "feature_extractor": "Swin Transformer",
+    "sequence_model": "BiLSTM + Attention",
+    "feature_dimension": 768,
+    "patches_per_image": 12,
+    "patch_layout": "3x4",
+    "image_size": 224,
+    "num_classes": 4,
+    "grayscale_input": true,
+    "framework": "PyTorch",
+    "created_at": "2026-05-15 23:18:20.845552"
+}

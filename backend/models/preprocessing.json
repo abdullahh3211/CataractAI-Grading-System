@@ -1,0 +1,18 @@
+{
+    "image_size": 224,
+    "mean": [
+        0.5,
+        0.5,
+        0.5
+    ],
+    "std": [
+        0.5,
+        0.5,
+        0.5
+    ],
+    "patch_rows": 3,
+    "patch_cols": 4,
+    "total_patches": 12,
+    "grayscale_to_rgb": true,
+    "normalization": "z-score + tensor normalization"
+}

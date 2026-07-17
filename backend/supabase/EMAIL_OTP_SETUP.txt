@@ -1,0 +1,96 @@
+Supabase email OTP (signup verification)
+======================================
+
+Problem: confirmation emails arrive without a visible 6-digit code.
+Cause: the hosted email template does not include the OTP token variable, or "Confirm signup" is still magic-link-only.
+
+Dashboard checklist
+-------------------
+
+1. Authentication → Providers → Email  
+   - Ensure **Confirm email** is enabled for sign-ups.
+   - Prefer **Email OTP** / numeric confirmation flows over bare magic links when both are offered.
+
+2. Authentication → Email Templates → **Confirm signup**  
+   Body must include the one-time token Supabase generates for each send:
+
+     {{ .Token }}
+
+   Example minimal HTML snippet:
+
+     <p>Your verification code is: <strong>{{ .Token }}</strong></p>
+     <p>This code expires shortly and works once.</p>
+
+   Do **not** rely only on {{ .ConfirmationURL }} if you require numeric OTP entry in the app.
+
+3. Subject line may reference the code:
+
+     Code: {{ .Token }}
+
+Behavior on each signup/resend
+------------------------------
+
+- Supabase generates a **new** random token per send (unique per request).
+- Tokens are **time-limited** and **single-use** (GoTrue-enforced).
+
+Local development
+-----------------
+
+SMTP rate limits or sandbox inboxes may delay mail; templates still must expose {{ .Token }}.
+
+
+Login (email OTP after password check)
+--------------------------------------
+
+This app sends a login code via ``signInWithOtp`` after password validation.
+
+1. Authentication → Email Templates → **Magic Link** (used for OTP email sign-in)
+
+   Include ``{{ .Token }}`` and avoid relying on ``{{ .ConfirmationURL }}`` as the only credential.
+
+2. Authentication → Providers → Email — enable flows that send **one-time codes**, not link-only messages,
+   per current Supabase dashboard wording.
+
+
+Password recovery (no redirect links)
+-------------------------------------
+
+Reset uses ``resetPasswordForEmail`` **without** ``redirectTo``, then ``verifyOtp({ type: 'recovery' })``.
+
+1. Authentication → Email Templates → **Reset password**
+
+   Body must include ``{{ .Token }}``. Remove ``{{ .ConfirmationURL }}`` from the template if your policy forbids links.
+
+2. The SPA sets ``detectSessionInUrl: false`` so sessions are never created from URL fragments.
+
+
+Rate limiting
+-------------
+
+GoTrue applies server-side throttling on OTP / recovery sends; the UI adds client cooldowns on resend buttons.
+Do not expose ``service_role`` in the browser.
+
+
+Automated hosted settings (Management API)
+------------------------------------------
+
+Cursor MCP can run SQL against Postgres but **cannot** PATCH hosted Auth config here without your personal token.
+
+Use ``backend/scripts/supabase_patch_auth_otp.py``:
+
+1. Create **Account access token**: Dashboard → Account → Access Tokens (scopes that include Auth config write).
+2. Export:
+
+     export SUPABASE_ACCESS_TOKEN='your_token'
+     export SUPABASE_PROJECT_REF='your_project_ref'
+
+3. Preview:
+
+     python3 backend/scripts/supabase_patch_auth_otp.py --dry-run
+
+4. Apply OTP tuning + disable magic-link flags (and optionally replace templates with ``{{ .Token }}`` only):
+
+     python3 backend/scripts/supabase_patch_auth_otp.py --apply
+     python3 backend/scripts/supabase_patch_auth_otp.py --apply --otp-only-templates
+
+If PATCH returns HTTP 400, open the ``--dry-run`` JSON and compare keys to your GET payload — Supabase may rename fields between releases.

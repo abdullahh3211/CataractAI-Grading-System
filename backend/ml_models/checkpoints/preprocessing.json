@@ -1,0 +1,12 @@
+{
+    "image_size": 224,
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225],
+    "patch_rows": 3,
+    "patch_cols": 4,
+    "total_patches": 12,
+    "grayscale_to_rgb": true,
+    "patch_resize_interpolation": "linear",
+    "normalization": "Native 3×4 crop on grayscale→RGB fundus (ph=H//3, pw=W//4), row-major; each patch resized to image_size; float32/255 then ImageNet mean/std.",
+    "_comment_patch_pipeline": "Do not resize the full fundus before slicing — matches Jupyter Swin-BiLSTM training loop."
+}
