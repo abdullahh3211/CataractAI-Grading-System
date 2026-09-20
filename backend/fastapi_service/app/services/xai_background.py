@@ -43,7 +43,8 @@ def _compact_explain_for_db(explanation: dict[str, Any]) -> dict[str, Any]:
     ex = dict(explanation)
     hm = ex.get("heatmap")
     if isinstance(hm, dict) and hm.get("data"):
-        ex["heatmap"] = {**hm, "data": None, "omitted_in_db": True}
+        # base64 kept for history fallback
+        pass
     return ex
 
 
@@ -86,23 +87,36 @@ def run_xai_followup(
         explanation["predicted_label"] = inference["label"]
         explanation["confidence"] = conf_cal
 
-        png_payload = explanation.get("heatmap")
-        STORAGE_HEATMAPS.mkdir(parents=True, exist_ok=True)
-        try:
-            if isinstance(png_payload, dict) and png_payload.get("format") == "base64_png":
-                png_bytes = base64.b64decode(png_payload["data"])
-                upload_bytes(bucket=HEATMAP_BUCKET, storage_path=heat_key, data=png_bytes, content_type="image/png")
-                local_copy = STORAGE_HEATMAPS / f"{correlation_id}_{user_sub}.png"
-                local_copy.write_bytes(png_bytes)
-        except Exception as exc:
-            logger.exception("XAI_FAILED heatmap_storage corr=%s %s", correlation_id, exc)
-            explanation["heatmap_storage_error"] = repr(exc)
+        def _upload_hm(key: str, payload_key: str, suffix: str):
+            payload = explanation.get(payload_key)
+            if isinstance(payload, dict) and payload.get("format") == "base64_png":
+                try:
+                    b = base64.b64decode(payload["data"])
+                    upload_bytes(bucket=HEATMAP_BUCKET, storage_path=key, data=b, content_type="image/png")
+                    (STORAGE_HEATMAPS / f"{correlation_id}_{user_sub}{suffix}.png").write_bytes(b)
+                    return True, None
+                except Exception as exc:
+                    logger.exception("XAI_FAILED %s_storage corr=%s %s", payload_key, correlation_id, exc)
+                    return False, repr(exc)
+            return False, None
 
-        heat_ok = bool(
-            isinstance(png_payload, dict)
-            and png_payload.get("format") == "base64_png"
-            and not explanation.get("heatmap_storage_error"),
-        )
+        lime_heat_key = heat_key.replace("_heatmap.png", "_lime_heatmap.png")
+        shap_heat_key = heat_key.replace("_heatmap.png", "_shap_heatmap.png")
+
+        STORAGE_HEATMAPS.mkdir(parents=True, exist_ok=True)
+
+        heat_ok, h_err = _upload_hm(heat_key, "heatmap", "")
+        if h_err:
+            explanation["heatmap_storage_error"] = h_err
+
+        lime_heat_ok, l_err = _upload_hm(lime_heat_key, "lime_heatmap", "_lime")
+        if l_err:
+            explanation["lime_heatmap_storage_error"] = l_err
+
+        shap_heat_ok, s_err = _upload_hm(shap_heat_key, "shap_heatmap", "_shap")
+        if s_err:
+            explanation["shap_heatmap_storage_error"] = s_err
+
         hm_stat = "stored" if heat_ok else ("missing" if explanation.get("heatmap") is None else "failed")
 
         raw_idx = inference.get("class_index")
@@ -132,6 +146,8 @@ def run_xai_followup(
         att_q = float(explanation.get("model_attention_quality_score") or 0.0)
 
         heatmap_url = _heatmap_signed_url(heat_ok, explanation.get("heatmap_storage_error"), heat_key)
+        lime_heatmap_url = _heatmap_signed_url(lime_heat_ok, explanation.get("lime_heatmap_storage_error"), lime_heat_key)
+        shap_heatmap_url = _heatmap_signed_url(shap_heat_ok, explanation.get("shap_heatmap_storage_error"), shap_heat_key)
 
         clinical_block = {
             "prediction": {
@@ -163,7 +179,6 @@ def run_xai_followup(
                 "model_attention_quality_score": att_q,
             },
             "xai": {
-                "heatmap_url": heatmap_url,
                 "method": method_display,
             },
         }
@@ -178,16 +193,14 @@ def run_xai_followup(
         digest_meta: dict[str, Any] = {
             "explanation_method": explanation.get("method"),
             "forward_path": explanation.get("forward_path"),
-            "heatmap_in_storage": bool(
-                isinstance(png_payload, dict) and explanation.get("heatmap_storage_error") is None,
-            ),
+            "heatmap_in_storage": heat_ok,
         }
 
         hm_payload = {
             "prediction_id": prediction_id,
             "user_id": user_sub,
             "bucket": HEATMAP_BUCKET,
-            "storage_path": heat_key if isinstance(png_payload, dict) and not explanation.get("heatmap_storage_error") else None,
+            "storage_path": heat_key if heat_ok else None,
             "base64_digest": digest_meta,
         }
 

@@ -108,7 +108,8 @@ def _compact_explain_for_db(explanation: dict[str, Any]) -> dict[str, Any]:
     ex = dict(explanation)
     hm = ex.get("heatmap")
     if isinstance(hm, dict) and hm.get("data"):
-        ex["heatmap"] = {**hm, "data": None, "omitted_in_db": True}
+        # base64 kept for history fallback
+        pass
     return ex
 
 
@@ -397,7 +398,6 @@ async def _predict_image_impl(
             "model_attention_quality_score": att_q,
         },
         "xai": {
-            "heatmap_url": heatmap_url,
             "method": method_display,
         },
     }
@@ -468,7 +468,7 @@ async def _predict_image_impl(
             insert_prediction_try(pred_payload)
             insert_model_log(log_payload)
         except Exception as exc:
-            logger.exception("Background DB task failed: %s", exc)
+            logger.exception("DB task failed: %s", exc)
 
     background_tasks.add_task(_db_task)
 

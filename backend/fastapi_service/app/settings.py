@@ -64,9 +64,9 @@ API_DOCS_ENABLED = _truthy_env(os.environ.get("API_DOCS_ENABLED", ""))
 MODEL_NAME = os.environ.get("MODEL_DISPLAY_NAME", "Swin-BiLSTM").strip() or "Swin-BiLSTM"
 MODEL_VERSION = os.environ.get("MODEL_VERSION", "v1").strip() or "v1"
 try:
-    MODEL_REPORTED_ACCURACY = float(os.environ.get("MODEL_REPORTED_ACCURACY", "0.91"))
+    MODEL_REPORTED_ACCURACY = float(os.environ.get("MODEL_REPORTED_ACCURACY", "0.95"))
 except ValueError:
-    MODEL_REPORTED_ACCURACY = 0.91
+    MODEL_REPORTED_ACCURACY = 0.95
 
 try:
     MODEL_TEMPERATURE = float(os.environ.get("MODEL_TEMPERATURE", "1.5"))
