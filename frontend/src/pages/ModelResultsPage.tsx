@@ -219,9 +219,12 @@ export default function ModelResultsPage() {
     return items.find((it) => pickId(it) === activePredictionId) ?? null
   }, [items, activePredictionId])
 
+  const xaiBase = (selected?.full_json_response as any)?.xai || {}
   const heatImg =
-    selected && typeof selected.heatmap_url === 'string' && selected.heatmap_url.startsWith('http')
-      ? selected.heatmap_url
+    typeof xaiBase?.heatmap_url === 'string' && xaiBase.heatmap_url.startsWith('http')
+      ? xaiBase.heatmap_url
+      : selected && (selected.full_json_response as any)?.explainability?.heatmap?.format === 'base64_png' && typeof (selected.full_json_response as any)?.explainability?.heatmap?.data === 'string'
+      ? `data:image/png;base64,${(selected.full_json_response as any).explainability.heatmap.data}`
       : null
 
   return (

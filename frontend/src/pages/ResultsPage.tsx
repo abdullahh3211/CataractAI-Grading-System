@@ -2,7 +2,7 @@ import { ChevronRight, Glasses, Layers } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
-import { postExplain } from '../lib/backendApi'
+import { postExplain, invalidatePredictionHistoryCache } from '../lib/backendApi'
 import { GlassCard } from '../components/ui/GlassCard'
 import { PageHeading } from '../components/PageHeading'
 import { Button } from '../components/ui/Button'
@@ -112,6 +112,25 @@ export default function ResultsPage() {
           if (response?.explainability?.heatmap?.format === 'base64_png' && typeof response.explainability.heatmap.data === 'string') {
             setHeatmapBase64(`data:image/png;base64,${response.explainability.heatmap.data}`)
           }
+          // LIME heatmap
+          const limeUrl = response?.lime_heatmap_url ?? response?.xai?.lime_heatmap_url
+          if (limeUrl) {
+            setLimeHeatmapUrl(limeUrl)
+          } else if (response?.explainability?.lime_heatmap?.format === 'base64_png' && typeof response.explainability.lime_heatmap.data === 'string') {
+            setLimeHeatmapUrl(`data:image/png;base64,${response.explainability.lime_heatmap.data}`)
+          }
+
+          // SHAP heatmap
+          const shapUrl = response?.shap_heatmap_url ?? response?.xai?.shap_heatmap_url
+          if (shapUrl) {
+            setShapHeatmapUrl(shapUrl)
+          } else if (response?.explainability?.shap_heatmap?.format === 'base64_png' && typeof response.explainability.shap_heatmap.data === 'string') {
+            setShapHeatmapUrl(`data:image/png;base64,${response.explainability.shap_heatmap.data}`)
+          }
+          // Methods available
+          const methods = response?.methods_available ?? response?.xai?.methods_available
+          if (Array.isArray(methods) && methods.length > 0) setMethodsAvailable(methods)
+          invalidatePredictionHistoryCache()
         }
       } catch (err) {
         console.error("Failed to fetch heatmap", err)

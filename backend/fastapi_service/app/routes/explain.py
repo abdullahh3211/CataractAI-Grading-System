@@ -71,7 +71,8 @@ def _compact_explain_for_db(explanation: dict[str, Any]) -> dict[str, Any]:
     ex = dict(explanation)
     hm = ex.get("heatmap")
     if isinstance(hm, dict) and hm.get("data"):
-        ex["heatmap"] = {**hm, "data": None, "omitted_in_db": True}
+        # base64 kept for history fallback
+        pass
     return ex
 
 
@@ -79,21 +80,25 @@ def _sanitize_local_segment(path: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.\-/]", "_", path.split("/")[-1])[:128] or "image.bin"
 
 
+import time
+
 def _fetch_prediction_row(prediction_id: str, user_sub: str) -> dict[str, Any]:
-    rows = (
-        get_supabase_admin()
-        .table("predictions")
-        .select("*")
-        .eq("id", prediction_id)
-        .eq("user_id", user_sub)
-        .limit(1)
-        .execute()
-        .data
-        or []
-    )
-    if not rows:
-        raise LookupError("prediction_not_found")
-    return rows[0]
+    for _ in range(15):
+        rows = (
+            get_supabase_admin()
+            .table("predictions")
+            .select("*")
+            .eq("id", prediction_id)
+            .eq("user_id", user_sub)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if rows:
+            return rows[0]
+        time.sleep(0.2)
+    raise LookupError("prediction_not_found")
 
 
 def _fetch_upload_row(upload_id: str) -> dict[str, Any]:
@@ -340,7 +345,10 @@ def _explain_job(
         "explanation_map": explanation_map,
         "status": "success",
         "xai_method": method_display,
-        "heatmap_url": heatmap_url,
+        "lime_heatmap_url": lime_heatmap_url,
+        "shap_heatmap_url": shap_heatmap_url,
+        "methods_available": explanation.get("methods_available", ["eigen_cam"]),
+        "explainability": explanation,
     }
 
 
